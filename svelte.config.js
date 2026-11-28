@@ -9,7 +9,7 @@ import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 const config = {
   preprocess: vitePreprocess(),
   kit: {
-    ...(process.env.WEBOS_SOURCE_COMMIT ? {version:{name:process.env.WEBOS_SOURCE_COMMIT}, serviceWorker:{register:false}, router:{type:"hash"}} : {}),
+    ...(process.env.WEBOS_SOURCE_COMMIT ? {version:{name:process.env.WEBOS_SOURCE_COMMIT}, serviceWorker:{register:false}} : {}),
     adapter: adapter({
       fallback: "index.html",
     }),

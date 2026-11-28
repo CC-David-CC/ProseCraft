@@ -9631,15 +9631,24 @@
     const encoder = new TextEncoder();
     const saved = new Map<string, string>();
     const stamp = () => JSON.stringify(currentProjectData());
+    for (const project of projects) saved.set(project.id, JSON.stringify(project));
     saved.set(activeProjectId, stamp());
+    const decode = (bytes: Uint8Array) => readManuscript(new TextDecoder("utf-8", {fatal:true}).decode(bytes));
     Object.assign(window, {wasmBindings:{
       workspace_ready: () => Boolean(activeProjectId && editor),
       project_identity: () => activeProjectId,
       project_dirty: () => pageStateDirty || stamp() !== saved.get(activeProjectId),
       take_file_request: () => "",
+      would_replace_dirty(_name: string, bytes: Uint8Array) {
+        const {id} = decode(bytes);
+        if (id === activeProjectId) return pageStateDirty || stamp() !== saved.get(id);
+        const existing = projects.find(project => project.id === id);
+        return Boolean(existing && JSON.stringify(existing) !== saved.get(id));
+      },
       open_project(_name: string, bytes: Uint8Array) {
-        const project = readManuscript(new TextDecoder("utf-8", {fatal:true}).decode(bytes));
+        const project = decode(bytes);
         clearTimeout(saveTimer);
+        persistNow();
         loadProject(project);
         persistProjectCollection();
         saved.set(project.id, stamp());

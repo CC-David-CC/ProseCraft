@@ -122,6 +122,13 @@ describe("searchDocuments", () => {
     expect(searchDocuments(documents, chapters, "needle")).toHaveLength(200);
   });
 
+  it("keeps paragraph boundaries and decodes entities in formatted scenes", () => {
+    const plain = scene("a", "Plain", "before</p><p>after");
+    const rich = scene("b", "Rich", "<strong>before</strong>&nbsp;after");
+    const hits = searchDocuments([plain, rich], chapters, "before after");
+    expect(hits.map(hit => [hit.documentId, hit.matches])).toEqual([["a", 1], ["b", 1]]);
+  });
+
   it("searches a two megabyte document in well under a second", () => {
     const paragraph = `<p>${"the quick brown fox jumps over the lazy dog ".repeat(40)}</p>`;
     const content = paragraph.repeat(1200);

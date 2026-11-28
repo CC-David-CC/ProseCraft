@@ -116,6 +116,12 @@ function collapseWhitespace(value: string): string {
   return value.replace(WHITESPACE, " ").trim();
 }
 
+/** Plain paragraphs need only word boundaries for search. Rich markup and entities use the publication reader. */
+function searchableBody(html: string): string {
+  const paragraphs = html.replace(/<\/?p>/gi, " ");
+  return collapseWhitespace(/[<&\u0000]/.test(paragraphs) ? htmlToPlainText(html) : paragraphs);
+}
+
 /** Cuts a window of source text around `[start, start + length)` and marks the cut ends. */
 function buildSnippet(source: string, start: number, length: number): { snippet: string; matchStart: number } {
   let from = Math.max(0, start - SNIPPET_CONTEXT_BEFORE);
@@ -171,7 +177,7 @@ export function searchDocuments(
     if (!includeTrashed && (document.trashed || chapter?.trashed)) return;
 
     const title = makeHaystack(collapseWhitespace(document.title), caseSensitive);
-    const body = makeHaystack(collapseWhitespace(htmlToPlainText(document.content)), caseSensitive);
+    const body = makeHaystack(searchableBody(document.content), caseSensitive);
     const titleMatches = findMatches(title.text, searchFor, wholeWord);
     const bodyMatches = findMatches(body.text, searchFor, wholeWord);
     const matches = titleMatches.count + bodyMatches.count;

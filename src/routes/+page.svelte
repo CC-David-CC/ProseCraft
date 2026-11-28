@@ -342,7 +342,7 @@
   import { createWikiMentionMatcher } from "$lib/wiki-mentions";
   import type { DocumentMeta, SheetTemplate } from "$lib/story-meta";
   import {
-    createBundleText,
+    createBundleText, manuscriptText, readManuscript,
     createEncryptedBundleText,
     currentDeviceId,
     flushVaultStorage,
@@ -9621,9 +9621,46 @@
     refreshCounts();
     lastEditorWordCount = wordCount;
     refreshPageStateBaseline();
+    if (document.documentElement.dataset.editor === "prosecraft") installWorkspaceFiles();
     void syncNativeProjectMenu();
     void syncNativeMenuLabels();
     void refreshStorageUsage();
+  }
+
+  function installWorkspaceFiles() {
+    const encoder = new TextEncoder();
+    const saved = new Map<string, string>();
+    const stamp = () => JSON.stringify(currentProjectData());
+    saved.set(activeProjectId, stamp());
+    Object.assign(window, {wasmBindings:{
+      workspace_ready: () => Boolean(activeProjectId && editor),
+      project_identity: () => activeProjectId,
+      project_dirty: () => pageStateDirty || stamp() !== saved.get(activeProjectId),
+      take_file_request: () => "",
+      open_project(_name: string, bytes: Uint8Array) {
+        const project = readManuscript(new TextDecoder("utf-8", {fatal:true}).decode(bytes));
+        clearTimeout(saveTimer);
+        loadProject(project);
+        persistProjectCollection();
+        saved.set(project.id, stamp());
+        return true;
+      },
+      project_snapshot() {
+        clearTimeout(saveTimer);
+        persistNow();
+        return {bytes:encoder.encode(manuscriptText(activeProjectId)), revision:stamp()};
+      },
+      project_saved(revision: string) {
+        saved.set(activeProjectId, revision);
+        return stamp() === revision;
+      },
+      export_manuscript() {
+        persistNow();
+        const content = documents.filter(doc => !doc.trashed)
+          .map(doc => "## " + doc.title + "\n\n" + htmlToMarkdown(doc.content, doc.footnotes)).join("\n\n");
+        return {name:projectName.replace(/[\\/]/g, "-") + ".md", bytes:encoder.encode("# " + projectName + "\n\n" + content)};
+      },
+    }});
   }
 
   const INSTALL_DISMISSED_KEY = "prosecraft-install-dismissed";

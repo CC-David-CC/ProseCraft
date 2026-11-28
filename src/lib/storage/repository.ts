@@ -306,6 +306,23 @@ export function createBundleText(): string {
   return JSON.stringify(bundle, null, 2);
 }
 
+/** WebOS Files saves one manuscript using the existing portable backup format. */
+export function manuscriptText(id: string): string {
+  const bundle: DataBundle = JSON.parse(createBundleText());
+  bundle.projects = bundle.projects.filter(record => record.id === id);
+  if (bundle.projects.length !== 1) throw new Error("The manuscript is unavailable.");
+  return JSON.stringify(bundle, null, 2);
+}
+
+export function readManuscript(text: string): ProjectData {
+  const bundle = JSON.parse(text);
+  if (bundle?.format !== "prosecraft.bundle" || !Array.isArray(bundle.projects) ||
+      bundle.projects.length !== 1 || !isStoredProject(bundle.projects[0])) {
+    throw new Error("Choose a single-manuscript ProseCraft file. Restore whole-vault backups in Settings.");
+  }
+  return sanitizeStoredProject(bundle.projects[0]).project;
+}
+
 /**
  * Merges a backup into the store. Conflicts are resolved per project by
  * last-write-wins on `updatedAt`, with `revision` as a tie-breaker. Entity-level

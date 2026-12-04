@@ -569,6 +569,7 @@
   let passphraseBusy = $state(false);
   let pendingEncryptedImport = "";
   let pendingEncryptedHint = $state("");
+  const webosWorkspace = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("webos");
   let desktopRuntime = $state(false);
   let syncProviderType = $state<SyncProviderType>("folder");
   let syncFolder = $state("");
@@ -12648,12 +12649,14 @@
         <span>{t("about.license", { license: APP_LICENSE })}</span>
         <span>{t("about.author", { author: APP_AUTHOR })}</span>
       </div>
-      <p class="about-link-row">
-        <a class="about-link" href={APP_REPOSITORY_URL} target="_blank" rel="noreferrer" onclick={(event) => {
-          event.preventDefault();
-          void openExternalUrl(APP_REPOSITORY_URL);
-        }}>{APP_REPOSITORY_URL}</a>
-      </p>
+      {#if !webosWorkspace}
+        <p class="about-link-row">
+          <a class="about-link" href={APP_REPOSITORY_URL} target="_blank" rel="noreferrer" onclick={(event) => {
+            event.preventDefault();
+            void openExternalUrl(APP_REPOSITORY_URL);
+          }}>{APP_REPOSITORY_URL}</a>
+        </p>
+      {/if}
     </section>
     <section class="preference-section">
       <div class="preference-heading">
